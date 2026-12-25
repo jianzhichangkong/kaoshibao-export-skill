@@ -72,6 +72,13 @@ class DecodeToMdTests(unittest.TestCase):
         self.assertIn("<details>", md)
         self.assertIn("<summary>查看答案</summary>", md)
 
+    def test_find_default_base_font_fallback(self):
+        existing = str(Path(__file__).resolve())
+        found = decode_to_md.find_default_base_font(("/nonexistent/msyh.ttc", existing))
+        self.assertEqual(found, Path(existing))
+        missing = decode_to_md.find_default_base_font(("/nonexistent/a.ttc", "/nonexistent/b.ttc"))
+        self.assertIsNone(missing)
+
 
 if __name__ == "__main__":
     unittest.main()

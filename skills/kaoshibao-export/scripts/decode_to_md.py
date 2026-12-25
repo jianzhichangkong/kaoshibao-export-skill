@@ -21,7 +21,12 @@ from pathlib import Path
 from typing import Any
 
 FONT_CDN_TEMPLATE = "https://resource-cdn.kaoshibao.com/fonts/{font_name}.ttf"
-DEFAULT_WIN_BASE_FONT = r"C:\Windows\Fonts\msyh.ttc"
+DEFAULT_BASE_FONT_CANDIDATES = (
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\msyh.ttf",
+    "/mnt/c/Windows/Fonts/msyh.ttc",
+    "/mnt/c/Windows/Fonts/msyh.ttf",
+)
 DEFAULT_TYPE_NAMES = {
     "1": "单选题",
     "2": "多选题",
@@ -411,6 +416,15 @@ def generate_markdown(
     return "\n".join(lines), all_warnings
 
 
+def find_default_base_font(candidates: tuple[str, ...] = DEFAULT_BASE_FONT_CANDIDATES) -> Path | None:
+    """Auto-detect Microsoft YaHei on native Windows or WSL."""
+    for candidate in candidates:
+        p = Path(candidate)
+        if p.exists():
+            return p
+    return None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Decode Kaoshibao exported JSON with dynamic TTF fonts into clean Markdown."
@@ -420,7 +434,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--base-font",
         default=None,
-        help=f"Path to Microsoft YaHei font (.ttc/.ttf). Defaults to {DEFAULT_WIN_BASE_FONT} on Windows.",
+        help="Path to Microsoft YaHei font (.ttc/.ttf). Auto-detected on Windows and WSL (/mnt/c/Windows/Fonts/msyh.ttc).",
     )
     parser.add_argument(
         "--font-cache-dir",
@@ -455,10 +469,11 @@ def main(argv: list[str] | None = None) -> int:
 
     font_maps: dict[str, dict[str, str]] = {}
     if fonts:
-        base_font = Path(args.base_font) if args.base_font else Path(DEFAULT_WIN_BASE_FONT)
-        if not base_font.exists():
+        base_font = Path(args.base_font) if args.base_font else find_default_base_font()
+        if base_font is None or not base_font.exists():
+            tried = args.base_font or ", ".join(DEFAULT_BASE_FONT_CANDIDATES)
             print(
-                f"ERROR: Base font not found at '{base_font}'. "
+                f"ERROR: Base font not found (checked: {tried}). "
                 "On macOS/Linux, pass --base-font /path/to/msyh.ttc (or msyh.ttf).",
                 file=sys.stderr,
             )
