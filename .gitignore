@@ -1,0 +1,20 @@
+# Exported exam data and cached dynamic fonts (never commit real exam banks)
+*.json
+*.ttf
+*.ttc
+*.woff
+*.woff2
+output/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
